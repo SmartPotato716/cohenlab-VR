@@ -22,21 +22,24 @@ classdef Rig < handle
             configureCallback(obj.server, "terminator", @(src,evt)readFcn(obj, src,evt));
         end
         function readFcn(obj,src,~)
-            vr.message = readline(src);
-            if (vr.message == "start")
-                currentPosition = read(obj.moveSession, 1, "OutputFormat", "Matrix");
-                obj.encoderStart = currentPosition;
+            message = strtrim(readline(src));
+            if message == "start"
+                if ~isempty(obj.moveSession)
+                    currentPosition = read(obj.moveSession, 1, "OutputFormat", "Matrix");
+                    obj.encoderStart = currentPosition(1);
+                    obj.latestEncoderReading = currentPosition(1);
+                end
                 obj.isAcquiring = true;
                 obj.shouldResetPosition = true;
                 % resetcounters(rig.daq)
                 % clear rig.daq;
                 % rig.daq = daq("ni");
                 % addinput(rig.daq, "Dev2", 'ctr0', 'EdgeCount');
-            else
+            elseif message == "stop"
                 %obj.shouldTerminate = true;
                 obj.isAcquiring = false;
             end
-            disp(vr.message);
+            disp(message);
         end
         function initializeDaq(obj, deviceName)
             daqreset;

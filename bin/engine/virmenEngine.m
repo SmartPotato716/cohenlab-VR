@@ -47,7 +47,14 @@ vr.code = exper.experimentCode(); %#ok<*STRNU>
 vr.windows = windows(1:4,:)';
 
 % Initialize rig communication object
-vr.rig = Rig();
+if isequal(exper.experimentCode, @luminosTask)
+    vr.rig = LuminosRig(exper.userdata);
+else
+    vr.rig = Rig();
+end
+simulateMovement = isa(vr.rig, 'LuminosRig') && vr.rig.simulate;
+rig = vr.rig;
+rigCleanup = onCleanup(@() delete(rig)); %#ok<NASGU>
 vr.trialNumber = 0;
 
 % Load worlds
@@ -126,18 +133,25 @@ while ~vr.experimentEnded
         
     % Input movement information
     try
+        movementFunction = vr.exper.movementFunction;
+        if simulateMovement
+            movementFunction = @moveWithKeyboard;
+        end
         try
-            numOutputs = nargout(vr.exper.movementFunction);
+            numOutputs = nargout(movementFunction);
         catch %#ok<CTCH>
             numOutputs = 1;
         end
         if numOutputs == 1
-            vr.movement = vr.exper.movementFunction(vr);
+            vr.movement = movementFunction(vr);
             vr.movementType = 'velocity';
         else
-            [vr.movement, vr.movementType] = vr.exper.movementFunction(vr);
+            [vr.movement, vr.movementType] = movementFunction(vr);
         end
     catch ME
+        if isa(vr.rig, 'LuminosRig')
+            vr.rig.abort(vr, ME.message);
+        end
         drawnow;
         virmenOpenGLRoutines(2);
         err = struct;
@@ -173,6 +187,9 @@ while ~vr.experimentEnded
     try
         vr = vr.code.runtime(vr);
     catch ME
+        if isa(vr.rig, 'LuminosRig')
+            vr.rig.abort(vr, ME.message);
+        end
         drawnow;
         virmenOpenGLRoutines(2);
         err = struct;
@@ -228,6 +245,9 @@ while ~vr.experimentEnded
             vertexArrayTransformed = vr.exper.transformationFunction(vertexArray);
         end
     catch ME
+        if isa(vr.rig, 'LuminosRig')
+            vr.rig.abort(vr, ME.message);
+        end
         drawnow;
         virmenOpenGLRoutines(2);
         err = struct;
@@ -403,7 +423,6 @@ catch ME
     err = struct;
     err.message = ME.message;
     err.stack = ME.stack(1:end-1);
-    vr.rig.delete();
     return
 end
 % Close the window used by ViRMEn

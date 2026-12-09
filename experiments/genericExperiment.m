@@ -41,13 +41,13 @@ function vr = runtimeCodeFun(vr)
         vr.rig.reward();
         vr.position(2) = 0; % set the animal’s y position to 0
         vr.dp(:) = 0; % prevent any additional movement during teleportation
-        if (vr.rig.isRecording)
+        if (vr.rig.isAcquiring)
             vr.trialNumber = vr.trialNumber + 1;
         end
     end
 
     
-    if (vr.rig.isRecording)
+    if (vr.rig.isAcquiring)
         timestamp = now;
         
         % write timestamp and the x & y components of position and velocity to a file
@@ -61,9 +61,11 @@ function vr = runtimeCodeFun(vr)
 
 % --- TERMINATION code: executes after the ViRMEn engine stops.
 function vr = terminationCodeFun(vr)
-    if (vr.rig.isRecording)
+    if vr.fid >= 0
+        fclose(vr.fid);
+    end
+    if vr.rig.isAcquiring && vr.rig.server.Connected
         filepath = fileparts(which('virmenLog.data')) + "\virmenLog.data"
         writeline(vr.rig.server, filepath)
-        fclose(vr.fid);
 
     end

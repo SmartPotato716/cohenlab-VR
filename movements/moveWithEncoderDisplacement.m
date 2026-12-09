@@ -2,6 +2,9 @@ function [movement, movementType] = moveWithEncoderDisplacement(vr)
     %forward = vr.daq.inputSingleScan;
 
     currentEncoderReading = read(vr.rig.moveSession, 1, "OutputFormat", "Matrix");
+    if isa(vr.rig, 'LuminosRig')
+        vr.rig.recordMovementScan(currentEncoderReading);
+    end
 %     
 %     encoder=currentEncoderReading(:,2:3);
 %     encoderDisplacement=0;

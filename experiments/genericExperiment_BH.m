@@ -99,8 +99,6 @@ fwrite(vr.fid, [timestamp vr.rig.latestEncoderReading vr.position vr.trialNumber
 
 % --- TERMINATION code: executes after the ViRMEn engine stops.
 function vr = terminationCodeFun(vr)
-%if (vr.rig.isRecording)
-%    filepath = fileparts(which('virmenLog.data')) + "\virmenLog.data"
-%    writeline(vr.rig.server, filepath)
-%    fclose(vr.fid);
-%end
+if vr.fid >= 0
+    fclose(vr.fid);
+end
