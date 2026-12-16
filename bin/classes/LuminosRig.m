@@ -141,7 +141,7 @@ classdef LuminosRig < handle
                     request = struct('cmd', '');
                 end
             end
-            if ~ismember(request.cmd, {'start', 'stop', 'config', 'reward', 'set_enabled', 'ping'})
+            if ~ismember(request.cmd, {'start', 'stop', 'quit', 'config', 'reward', 'set_enabled', 'ping'})
                 fprintf('LuminosRig ignored line: %s\n', line);
                 return
             end
@@ -181,6 +181,9 @@ classdef LuminosRig < handle
                         if obj.isAcquiring
                             obj.finish(vr);
                         end
+                    case 'quit'
+                        obj.finish(vr);
+                        obj.shouldTerminate = true;
                     case 'config'
                         obj.receiveConfig(request);
                     case 'set_enabled'
